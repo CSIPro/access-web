@@ -2,6 +2,7 @@ import { FC } from "react";
 import { LinkProps, Link as RouterLink, useLocation } from "react-router-dom";
 
 import { NestRole } from "@/hooks/use-roles";
+import { canViewAnalytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 import {
@@ -35,6 +36,11 @@ export const Navbar: FC<Props> = ({
         {(role?.canReadLogs || isRoot) && (
           <NavigationMenuItem>
             <NavbarLink to="/app/logs">Access Logs</NavbarLink>
+          </NavigationMenuItem>
+        )}
+        {canViewAnalytics({ isRoot, role }) && (
+          <NavigationMenuItem>
+            <NavbarLink to="/app/analytics">Estadísticas</NavbarLink>
           </NavigationMenuItem>
         )}
         {(role?.canManageAccess || role?.canManageRoles || isRoot) && (
@@ -76,7 +82,7 @@ export const NavbarLink: FC<LinkProps> = ({ to, className, ...props }) => {
       active={isActive}
       className={cn(
         navigationMenuTriggerStyle(),
-        "bg-transparent hover:bg-primary hover:text-white active:text-muted data-[active]:bg-white data-[active]:font-bold data-[active]:text-muted lg:text-lg",
+        "bg-transparent hover:bg-primary hover:text-white active:text-muted data-[active]:bg-white data-[active]:font-bold data-[active]:text-muted md:px-3 2xl:text-base",
       )}
     >
       <RouterLink to={to} className={className} {...props}>
