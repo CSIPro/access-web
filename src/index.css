@@ -86,6 +86,15 @@
     --ring: 258, 64%, 55%;
 
     --radius: 0.5rem;
+
+    /* Solid, so the heatmap can keep its weekdays in place over the hours. */
+    --panel: 257 18% 8%;
+
+    --heat-1: 258 45% 20%;
+    --heat-2: 258 50% 33%;
+    --heat-3: 258 60% 48%;
+    --heat-4: 258 78% 65%;
+    --heat-5: 258 95% 82%;
   }
 
   .dark {

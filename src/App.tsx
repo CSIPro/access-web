@@ -9,6 +9,7 @@ import { RoleProvider } from "./context/role-context";
 import { RoomProvider } from "./context/room-context";
 import { UserProvider } from "./context/user-context";
 import { AppIndex } from "./routes/app";
+import { AnalyticsPage } from "./routes/app/analytics";
 import { EditProfilePage } from "./routes/app/edit-profile";
 import { LogsPage } from "./routes/app/logs";
 import { RoomMembers } from "./routes/app/members";
@@ -67,6 +68,7 @@ function App() {
             >
               <Route path="/app" element={<AppIndex />} />
               <Route path="/app/logs" element={<LogsPage />} />
+              <Route path="/app/analytics" element={<AnalyticsPage />} />
               <Route path="/app/members" element={<RoomMembers />} />
               <Route path="/app/room-requests" element={<RoomRequests />} />
               <Route path="/app/passcode" element={<PasscodePage />} />

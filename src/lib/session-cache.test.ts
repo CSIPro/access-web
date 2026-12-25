@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nestLogsQueryOptions } from "@/hooks/use-logs";
 import { qrTokenQueryOptions } from "@/hooks/use-qr-token";
 import {
+  roomAnalyticsQueryOptions,
+  roomVisitorsQueryOptions,
+} from "@/hooks/use-room-analytics";
+import {
   nestMembersByRoleQueryOptions,
   nestMembersQueryOptions,
 } from "@/hooks/use-room-members";
@@ -89,6 +93,53 @@ const apiMember = {
   room: { id: "room-1", name: "Lab" },
 };
 
+const apiVisitors = {
+  accesses: 1,
+  visitors: [
+    {
+      person: {
+        id: "user-3",
+        firstName: "Katherine",
+        lastName: "Johnson",
+        isFormerMember: false,
+      },
+      accesses: 1,
+      firstAt: "2026-12-21T17:06:07.964Z",
+      lastAt: "2026-12-21T17:06:07.964Z",
+    },
+  ],
+};
+
+const apiAnalytics = {
+  period: {
+    type: "month",
+    range: { start: "2026-12-01", end: "2026-12-31" },
+    isCurrent: true,
+  },
+  firstDay: "2026-12-21",
+  totals: { accesses: 1, people: 1, activeDays: 1, failed: 0 },
+  previousTotals: null,
+  ranking: [
+    {
+      person: apiVisitors.visitors[0].person,
+      accesses: 1,
+      daysAttended: 1,
+      bestWeek: { start: "2026-12-21", end: "2026-12-27", accesses: 1 },
+    },
+  ],
+  trend: [],
+  mostActiveDay: null,
+  busiestWeekday: null,
+  heatmap: [],
+  accessTypes: { mobile: 1, webapp: 0 },
+  records: {
+    weekAccesses: null,
+    dayAccesses: null,
+    longestStreak: null,
+    firstArrivals: null,
+  },
+};
+
 const respondWithJson = (body: unknown) =>
   new Response(JSON.stringify(body), {
     status: 200,
@@ -100,6 +151,10 @@ const stubApi = () => {
     "fetch",
     vi.fn(async (url: string) => {
       if (url.includes("/users/find-one")) return respondWithJson(apiUser);
+      if (url.includes("/visitors?")) return respondWithJson(apiVisitors);
+      if (url.includes("/analytics/room/")) {
+        return respondWithJson(apiAnalytics);
+      }
       if (url.includes("/access-logs/room/")) return respondWithJson(apiLogs);
       if (url.includes("groupByRole=true")) {
         return respondWithJson([
@@ -232,6 +287,26 @@ describe("session cache", () => {
 
     expect(app.queryClient.getQueryData(["qr-token"])).toBeDefined();
     expect(await readDisk()).not.toContain(QR_TOKEN);
+  });
+
+  it("never writes the room analytics to disk", async () => {
+    const app = await launchApp({ lastUid: "auth-uid-1" });
+
+    const analytics = await app.queryClient.fetchQuery(
+      roomAnalyticsQueryOptions("room-1", "month", "2026-12-24"),
+    );
+    const visitors = await app.queryClient.fetchQuery(
+      roomVisitorsQueryOptions("room-1", {
+        start: "2026-12-21",
+        end: "2026-12-21",
+      }),
+    );
+    await app.queryClient.fetchQuery(nestUserQueryOptions());
+    await waitForDiskToHold("Lovelace");
+
+    expect(analytics.ranking[0].person.lastName).toBe("Johnson");
+    expect(visitors.visitors[0].person.lastName).toBe("Johnson");
+    expect(await readDisk()).not.toContain("Johnson");
   });
 
   it("fails fetches while offline instead of pausing them", async () => {

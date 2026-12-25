@@ -102,6 +102,7 @@ module.exports = {
           72: "hsla(var(--accent-72))",
           80: "hsla(var(--accent-80))",
         },
+        panel: "hsl(var(--panel))",
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",

@@ -21,26 +21,19 @@ interface RoomContextProps {
 export const RoomContext = createContext<RoomContextProps>({});
 
 export const RoomProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const [selectedRoom, setSelectedRoom] = useState<string>();
+  const [selectedRoom, setSelectedRoom] = useState<string | undefined>(
+    // Read on the first render, so a direct link never loads another room's
+    // data or permissions first.
+    () => getFromStorage("SELECTED_ROOM") ?? undefined,
+  );
   const { status: roomsStatus, data: roomsData } = useNestRooms();
   // const { status: userRoomsStatus, data: userRoomsData } = useUserRooms();
 
   useEffect(() => {
-    const retrieveSelectedRoom = async () => {
-      const roomId = getFromStorage("SELECTED_ROOM");
-
-      if (!roomId) {
-        setSelectedRoom(roomsData?.at(0)?.id);
-        return;
-      }
-
-      setSelectedRoom(roomId);
-    };
-
     if (selectedRoom) {
       saveToStorage("SELECTED_ROOM", selectedRoom);
     } else if (roomsData) {
-      retrieveSelectedRoom();
+      setSelectedRoom(roomsData.at(0)?.id);
     }
   }, [selectedRoom, roomsData]);
 
