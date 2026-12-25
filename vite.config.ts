@@ -29,6 +29,9 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ["/sw/push.js"],
+        // Recharts is only worth its download on the analytics page, so its
+        // chunk stays out of what every install precaches.
+        globIgnores: ["**/node_modules/**/*", "**/trend-chart-*.js"],
       },
     }),
   ],

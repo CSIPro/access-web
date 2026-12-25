@@ -61,7 +61,10 @@ export const Header: FC<Props> = ({ title, backTo }) => {
               </Button>
             </SheetTrigger>
           )}
-          <Link to="/app" className="hidden items-center gap-2 md:flex">
+          <Link
+            to="/app"
+            className="hidden shrink-0 items-center gap-2 whitespace-nowrap md:flex"
+          >
             <img
               src="/images/access-logo.svg"
               alt="Logo de CSI PRO Access"
@@ -70,7 +73,7 @@ export const Header: FC<Props> = ({ title, backTo }) => {
             <BrandingHeader highlight="ACCESS">CSI PRO</BrandingHeader>
           </Link>
           <h1 className="text-center font-poppins md:hidden">{title}</h1>
-          <div className="hidden md:inline-flex">
+          <div className="hidden min-w-0 overflow-x-auto md:block [&>nav]:w-max [&>nav]:max-w-none">
             <Navbar role={membership?.role} isRoot={user?.isRoot} />
           </div>
           <div className="block flex-grow" />
