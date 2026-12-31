@@ -1,7 +1,6 @@
-import { FC, useId, useState } from "react";
+import { FC, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { RoomAnalytics } from "@/hooks/use-room-analytics";
 import {
@@ -27,12 +26,9 @@ export const Ranking: FC<{ analytics: RoomAnalytics }> = ({
   analytics: { ranking, period },
 }) => {
   const [mode, setMode] = useState<RankingMode>("accesses");
-  const [hideFormerMembers, setHideFormerMembers] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-  const switchId = useId();
 
-  const hasFormerMembers = ranking.some((entry) => entry.person.isFormerMember);
-  const ranked = rankPeople(ranking, mode, { hideFormerMembers });
+  const ranked = rankPeople(ranking, mode);
   const visible = isExpanded ? ranked : ranked.slice(0, COLLAPSED_COUNT);
   const highest = ranked.at(0)?.value ?? 0;
 
@@ -60,24 +56,9 @@ export const Ranking: FC<{ analytics: RoomAnalytics }> = ({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        {hasFormerMembers && (
-          <div className="flex min-h-6 items-center gap-2">
-            <Switch
-              id={switchId}
-              checked={hideFormerMembers}
-              onCheckedChange={setHideFormerMembers}
-              className="data-[state=unchecked]:bg-neutral-600"
-            />
-            <label htmlFor={switchId} className="cursor-pointer text-sm">
-              Ocultar exmiembros
-            </label>
-          </div>
-        )}
         {ranked.length === 0 && (
           <p className="py-4 text-center text-neutral-300">
-            {ranking.length > 0
-              ? "Solo entraron exmiembros en este periodo."
-              : "Los accesos de este periodo no tienen una persona registrada."}
+            Los accesos de este periodo no tienen una persona registrada.
           </p>
         )}
         <ol className="flex flex-col gap-3">

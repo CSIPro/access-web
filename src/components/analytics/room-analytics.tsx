@@ -1,8 +1,6 @@
 import { FC, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { Button } from "@/components/ui/button";
-import { LoadingSpinner } from "@/components/ui/spinner";
 import { useRoomContext } from "@/context/room-context";
 import {
   RoomAnalytics as RoomAnalyticsData,
@@ -21,11 +19,12 @@ import {
   isPeriodType,
   PeriodType,
 } from "@/lib/analytics-period";
-import { cn } from "@/lib/utils";
 
 import { Activity } from "./activity";
+import { EmptyRoom } from "./empty-room";
 import { Headline } from "./headline";
 import { PeriodPicker } from "./period-picker";
+import { QueryResult } from "./query-result";
 import { Ranking } from "./ranking";
 import { Records } from "./records";
 import { Section } from "./section";
@@ -45,8 +44,8 @@ export const RoomAnalytics: FC = () => {
     today,
   });
 
-  const { data, error, isFetching, isPlaceholderData, refetch } =
-    useRoomAnalytics(selectedRoom, type, requestedDay);
+  const query = useRoomAnalytics(selectedRoom, type, requestedDay);
+  const { data, isPlaceholderData } = query;
 
   // Outlives a failed request, so the arrows still reach earlier periods.
   const [knownFirstDay, setKnownFirstDay] = useState<{
@@ -97,27 +96,15 @@ export const RoomAnalytics: FC = () => {
         navigation={getPeriodNavigation(type, day, bounds)}
         onChange={setPeriod}
       />
-      {data ? (
-        <div
-          aria-busy={isPlaceholderData}
-          className={cn(
-            "flex flex-col gap-6 transition-opacity duration-150",
-            isPlaceholderData && "pointer-events-none opacity-50",
-          )}
-        >
-          <Results analytics={data} today={today} isStale={isPlaceholderData} />
-        </div>
-      ) : error && !isFetching ? (
-        <StatusMessage role="alert">
-          <p>{error.message}.</p>
-          <Button onClick={() => void refetch()}>Reintentar</Button>
-        </StatusMessage>
-      ) : (
-        <StatusMessage>
-          <LoadingSpinner onBackground />
-          <p>Cargando estadísticas...</p>
-        </StatusMessage>
-      )}
+      <QueryResult query={query}>
+        {(analytics) => (
+          <Results
+            analytics={analytics}
+            today={today}
+            isStale={isPlaceholderData}
+          />
+        )}
+      </QueryResult>
     </>
   );
 };
@@ -145,20 +132,14 @@ const Results: FC<ResultsProps> = ({ analytics, today, isStale }) => {
 
   if (!firstDay) {
     return (
-      <StatusMessage>
-        <p className="text-lg font-medium text-white">
-          Este salón aún no tiene accesos.
-        </p>
-        <p>
-          Las estadísticas aparecerán con la primera entrada.
-          {totals.failed > 0 &&
-            ` Hasta ahora hay ${formatCount(
-              totals.failed,
-              "intento fallido",
-              "intentos fallidos",
-            )}.`}
-        </p>
-      </StatusMessage>
+      <EmptyRoom>
+        {totals.failed > 0 &&
+          ` Hasta ahora hay ${formatCount(
+            totals.failed,
+            "intento fallido",
+            "intentos fallidos",
+          )}.`}
+      </EmptyRoom>
     );
   }
 

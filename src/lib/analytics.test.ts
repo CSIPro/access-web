@@ -7,9 +7,8 @@ import { canViewAnalytics, getChange, rankPeople } from "./analytics";
 const createEntry = (
   firstName: string,
   [accesses, daysAttended, bestWeek]: [number, number, number],
-  isFormerMember = false,
 ): RankingEntry => ({
-  person: { id: firstName, firstName, lastName: "", isFormerMember },
+  person: { id: firstName, firstName, lastName: "", isFormerMember: false },
   accesses,
   daysAttended,
   bestWeek: { start: "2026-07-01", end: "2026-07-05", accesses: bestWeek },
@@ -17,7 +16,7 @@ const createEntry = (
 
 const ranking = [
   createEntry("Ana", [30, 5, 9]),
-  createEntry("Beto", [20, 8, 9], true),
+  createEntry("Beto", [20, 8, 9]),
   createEntry("Carla", [20, 8, 12]),
   createEntry("Diego", [10, 2, 3]),
 ];
@@ -50,16 +49,6 @@ describe("ranking", () => {
       [2, "Ana"],
       [2, "Beto"],
       [4, "Diego"],
-    ]);
-  });
-
-  it("recalculates positions without former members", () => {
-    expect(
-      summarize(ranking, "daysAttended", { hideFormerMembers: true }),
-    ).toEqual([
-      [1, "Carla"],
-      [2, "Ana"],
-      [3, "Diego"],
     ]);
   });
 });

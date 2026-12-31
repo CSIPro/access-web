@@ -1,7 +1,7 @@
 {
   "name": "access-web",
   "private": true,
-  "version": "3.5.4",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -22,6 +22,7 @@
     "@radix-ui/react-select": "^2.0.0",
     "@radix-ui/react-slot": "^1.0.2",
     "@radix-ui/react-switch": "^1.0.3",
+    "@radix-ui/react-tabs": "^1.2.8",
     "@radix-ui/react-toast": "^1.1.5",
     "@radix-ui/react-toggle": "^1.2.5",
     "@radix-ui/react-toggle-group": "^1.2.6",

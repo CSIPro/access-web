@@ -33,6 +33,16 @@ const Totals = z.object({
 
 export type Totals = z.infer<typeof Totals>;
 
+const AccessTypes = z.object({
+  keypad: z.number(),
+  mobile: z.number(),
+  webapp: z.number(),
+  /** Imported Bluetooth entries that don't say which app opened the door. */
+  unidentified: z.number(),
+});
+
+export type AccessTypes = z.infer<typeof AccessTypes>;
+
 const AccessRecord = z.object({
   value: z.number(),
   holders: DayRangeSchema.extend({ person: Person }).array(),
@@ -86,7 +96,7 @@ export const RoomAnalytics = z.object({
     })
     .nullable(),
   heatmap: HeatmapCell.array(),
-  accessTypes: z.object({ mobile: z.number(), webapp: z.number() }),
+  accessTypes: AccessTypes,
   records: z.object({
     weekAccesses: AccessRecord.nullable(),
     dayAccesses: AccessRecord.nullable(),
@@ -110,6 +120,161 @@ export const RoomVisitors = z.object({
 });
 
 export type RoomVisitors = z.infer<typeof RoomVisitors>;
+
+const DayActivity = z.object({
+  day: DaySchema,
+  accesses: z.number(),
+  people: z.number(),
+});
+
+export type DayActivity = z.infer<typeof DayActivity>;
+
+const Milestone = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("firstEntry"), day: DaySchema }),
+  z.object({
+    type: z.literal("entryCount"),
+    day: DaySchema,
+    count: z.number(),
+    person: Person.nullable(),
+  }),
+  DayActivity.extend({ type: z.literal("mostAccesses") }),
+  DayActivity.extend({ type: z.literal("mostPeople") }),
+  z.object({
+    type: z.literal("firstWebapp"),
+    day: DaySchema,
+    person: Person.nullable(),
+  }),
+]);
+
+export type Milestone = z.infer<typeof Milestone>;
+
+export const RoomHistory = z.object({
+  firstDay: DaySchema.nullable(),
+  totals: Totals.omit({ failed: true }),
+  /** Only days with entries. */
+  days: DayActivity.array(),
+  /** Only months with entries, by their first day. */
+  months: AccessTypes.extend({ month: DaySchema }).array(),
+  milestones: Milestone.array(),
+  /** Days when entries weren't recorded. */
+  gaps: DayRangeSchema.array(),
+});
+
+export type RoomHistory = z.infer<typeof RoomHistory>;
+
+const PersonActivity = z.object({
+  person: Person,
+  firstDay: DaySchema,
+  lastDay: DaySchema,
+  daysAttended: z.number(),
+  /** Only months with entries, by their first day. */
+  months: z
+    .object({ month: DaySchema, days: z.number(), accesses: z.number() })
+    .array(),
+});
+
+export type PersonActivity = z.infer<typeof PersonActivity>;
+
+export const RoomGenerations = z.object({
+  firstDay: DaySchema.nullable(),
+  people: PersonActivity.array(),
+});
+
+export type RoomGenerations = z.infer<typeof RoomGenerations>;
+
+export const RoomPeople = z.object({
+  people: z.object({ person: Person, accesses: z.number() }).array(),
+});
+
+export type RoomPeople = z.infer<typeof RoomPeople>;
+
+const HourActivity = z.object({
+  hour: z.number().int().min(0).max(23),
+  accesses: z.number(),
+});
+
+export type HourActivity = z.infer<typeof HourActivity>;
+
+const PersonDays = z.object({ person: Person, days: z.number() });
+
+export type PersonDays = z.infer<typeof PersonDays>;
+
+export const PersonProfile = z.object({
+  person: Person,
+  firstDay: DaySchema,
+  lastDay: DaySchema,
+  accesses: z.number(),
+  daysAttended: z.number(),
+  /** null when the person only came on weekends. */
+  longestStreak: DayRangeSchema.extend({ length: z.number() }).nullable(),
+  firstArrivals: z.number(),
+  /** Minutes, for formatMinutes. */
+  medianArrival: z.number(),
+  bestWeek: DayRangeSchema.extend({ accesses: z.number() }),
+  favoriteWeekday: z.object({
+    weekday: z.number().int().min(1).max(7),
+    days: z.number(),
+  }),
+  semesters: z
+    .object({
+      start: DaySchema,
+      /** null when the person didn't come. */
+      position: z.number().nullable(),
+      accesses: z.number(),
+      people: z.number(),
+    })
+    .array(),
+  hours: HourActivity.array(),
+  roomHours: HourActivity.array(),
+  companions: PersonDays.array(),
+});
+
+export type PersonProfile = z.infer<typeof PersonProfile>;
+
+const WeekdaySchedule = z.object({
+  weekday: z.number().int().min(1).max(5),
+  days: z.number(),
+  /** Minutes, for formatMinutes. null without days. */
+  medianFirstEntry: z.number().nullable(),
+  slots: z
+    .object({
+      minute: z.number(),
+      /** Days when someone had already come in by then. */
+      days: z.number(),
+      averagePeople: z.number(),
+    })
+    .array()
+    .nonempty(),
+});
+
+export type WeekdaySchedule = z.infer<typeof WeekdaySchedule>;
+
+const ScheduleSummary = z.object({
+  weekdays: WeekdaySchedule.array().length(5),
+  openedDays: z.number(),
+  openers: PersonDays.array(),
+});
+
+const FirstEntries = z.object({
+  month: DaySchema,
+  days: z.number(),
+  lowerQuartile: z.number(),
+  median: z.number(),
+  upperQuartile: z.number(),
+});
+
+export type FirstEntries = z.infer<typeof FirstEntries>;
+
+export const RoomSchedule = z.object({
+  firstDay: DaySchema.nullable(),
+  semester: ScheduleSummary,
+  year: ScheduleSummary,
+  all: ScheduleSummary,
+  /** Only months with enough days. */
+  firstEntries: FirstEntries.array(),
+});
+
+export type RoomSchedule = z.infer<typeof RoomSchedule>;
 
 const fetchAnalytics = async <T>(
   path: string,
@@ -247,3 +412,72 @@ export const useRoomVisitors = (
   roomId: string | undefined,
   filter: VisitorsFilter,
 ) => useQuery(roomVisitorsQueryOptions(roomId, filter));
+
+export const roomHistoryQueryOptions = (roomId: string | undefined) =>
+  queryOptions({
+    queryKey: ["room-history", roomId],
+    queryFn: ({ signal }) =>
+      fetchAnalytics(`${roomId}/history`, {}, RoomHistory, signal),
+    enabled: !!roomId,
+    ...analyticsDefaults,
+  });
+
+export const useRoomHistory = (roomId: string | undefined) =>
+  useQuery(roomHistoryQueryOptions(roomId));
+
+export const roomGenerationsQueryOptions = (roomId: string | undefined) =>
+  queryOptions({
+    queryKey: ["room-generations", roomId],
+    queryFn: ({ signal }) =>
+      fetchAnalytics(`${roomId}/generations`, {}, RoomGenerations, signal),
+    enabled: !!roomId,
+    ...analyticsDefaults,
+  });
+
+export const useRoomGenerations = (roomId: string | undefined) =>
+  useQuery(roomGenerationsQueryOptions(roomId));
+
+export const roomPeopleQueryOptions = (roomId: string | undefined) =>
+  queryOptions({
+    queryKey: ["room-people", roomId],
+    queryFn: ({ signal }) =>
+      fetchAnalytics(`${roomId}/people`, {}, RoomPeople, signal),
+    enabled: !!roomId,
+    ...analyticsDefaults,
+  });
+
+export const useRoomPeople = (roomId: string | undefined) =>
+  useQuery(roomPeopleQueryOptions(roomId));
+
+export const personProfileQueryOptions = (
+  roomId: string | undefined,
+  personId: string,
+) =>
+  queryOptions({
+    queryKey: ["person-profile", roomId, personId],
+    queryFn: ({ signal }) =>
+      fetchAnalytics(`${roomId}/people/${personId}`, {}, PersonProfile, signal),
+    enabled: !!roomId,
+    // Keeps the last person on screen while the next one loads, but never
+    // their numbers in another room.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === roomId ? previousData : undefined,
+    ...analyticsDefaults,
+  });
+
+export const usePersonProfile = (
+  roomId: string | undefined,
+  personId: string,
+) => useQuery(personProfileQueryOptions(roomId, personId));
+
+export const roomScheduleQueryOptions = (roomId: string | undefined) =>
+  queryOptions({
+    queryKey: ["room-schedule", roomId],
+    queryFn: ({ signal }) =>
+      fetchAnalytics(`${roomId}/schedule`, {}, RoomSchedule, signal),
+    enabled: !!roomId,
+    ...analyticsDefaults,
+  });
+
+export const useRoomSchedule = (roomId: string | undefined) =>
+  useQuery(roomScheduleQueryOptions(roomId));

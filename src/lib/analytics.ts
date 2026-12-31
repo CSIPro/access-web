@@ -27,10 +27,8 @@ export interface RankedEntry extends RankingEntry {
 export const rankPeople = (
   ranking: RankingEntry[],
   mode: RankingMode,
-  { hideFormerMembers = false } = {},
 ): RankedEntry[] => {
   const sorted = ranking
-    .filter((entry) => !hideFormerMembers || !entry.person.isFormerMember)
     .map((entry) => ({ ...entry, value: getRankingValue(entry, mode) }))
     .sort(
       (a, b) =>
