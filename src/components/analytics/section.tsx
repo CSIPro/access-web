@@ -37,3 +37,23 @@ export const Panel: FC<{ className?: string; children: ReactNode }> = ({
     {children}
   </div>
 );
+
+/** A panel that is a section of its own. */
+export const TitledPanel: FC<Props> = ({ title, className, children }) => {
+  const titleId = useId();
+
+  return (
+    <section aria-labelledby={titleId} className="min-w-0">
+      <Panel className={className}>
+        <h2 id={titleId} className="text-balance font-medium">
+          {title}
+        </h2>
+        {children}
+      </Panel>
+    </section>
+  );
+};
+
+export const PanelNote: FC<{ children: ReactNode }> = ({ children }) => (
+  <p className="text-pretty text-sm text-neutral-400">{children}</p>
+);

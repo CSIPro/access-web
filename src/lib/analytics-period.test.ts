@@ -3,17 +3,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addDays,
   clampDay,
+  daysBetween,
   formatEntryTime,
   formatLongDay,
+  formatMinutes,
+  formatMonthYear,
   formatPeriod,
   formatRange,
+  formatSemester,
   formatWeekdayHour,
   getPeriodNavigation,
   getPeriodRange,
   getRoomDay,
+  getSemesterStart,
   getWeekday,
   isDay,
   isInProgress,
+  listPeriods,
   ROOM_HOURS,
 } from "./analytics-period";
 
@@ -185,5 +191,35 @@ describe("labels", () => {
     expect(formatEntryTime("2026-12-24T22:17:37.479Z")).toBe(
       "24 dic 2026, 15:17",
     );
+  });
+});
+
+describe("semesters and months of the whole history", () => {
+  it("lists every period that touches the range", () => {
+    expect(
+      listPeriods("semester", { start: "2025-06-30", end: "2026-07-01" }),
+    ).toEqual(["2025-01-01", "2025-07-01", "2026-01-01", "2026-07-01"]);
+    expect(
+      listPeriods("month", { start: "2025-11-30", end: "2026-01-31" }),
+    ).toEqual(["2025-11-01", "2025-12-01", "2026-01-01"]);
+  });
+
+  it("finds the semester of a day", () => {
+    expect(getSemesterStart("2026-06-30")).toBe("2026-01-01");
+    expect(getSemesterStart("2026-07-01")).toBe("2026-07-01");
+    expect(formatSemester("2026-06-30")).toBe("Ene-jun 26");
+    expect(formatSemester("2026-07-01")).toBe("Jul-dic 26");
+    expect(formatMonthYear("2026-03-01")).toBe("Marzo 2026");
+  });
+
+  it("counts the days between two dates, also over a leap day", () => {
+    expect(daysBetween("2024-02-28", "2024-03-01")).toBe(2);
+    expect(daysBetween("2026-03-01", "2026-03-01")).toBe(0);
+  });
+
+  it("writes minutes as a time, also after midnight", () => {
+    expect(formatMinutes(605)).toBe("10:05");
+    expect(formatMinutes(605.5)).toBe("10:06");
+    expect(formatMinutes(24 * 60 + 90)).toBe("1:30");
   });
 });
