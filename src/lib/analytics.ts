@@ -1,7 +1,7 @@
 import type { NestRole } from "@/hooks/use-roles";
 import type { RankingEntry } from "@/hooks/use-room-analytics";
 
-const MIN_ANALYTICS_LEVEL = 40;
+const MIN_ANALYTICS_LEVEL = 20;
 
 export const canViewAnalytics = ({
   isRoot = false,

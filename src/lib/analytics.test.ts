@@ -68,9 +68,9 @@ describe("change against the previous period", () => {
 });
 
 describe("permission", () => {
-  it("is for level 40 and up, or root", () => {
-    expect(canViewAnalytics({ role: { level: 39 } })).toBe(false);
-    expect(canViewAnalytics({ role: { level: 40 } })).toBe(true);
+  it("is for members and up, or root", () => {
+    expect(canViewAnalytics({ role: { level: 19 } })).toBe(false);
+    expect(canViewAnalytics({ role: { level: 20 } })).toBe(true);
     expect(canViewAnalytics({ isRoot: true })).toBe(true);
     expect(canViewAnalytics({})).toBe(false);
   });
