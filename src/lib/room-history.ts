@@ -80,6 +80,8 @@ export const getAccumulated = (
 export interface SemesterComparison {
   accesses: number;
   position: number;
+  /** How many semesters have reached that day. */
+  semesterCount: number;
   leader: SemesterProgress;
 }
 
@@ -90,18 +92,19 @@ export const compareSemesters = (
   dayIndex: number,
   today: Day,
 ): SemesterComparison | null => {
-  const isRunning = selected.end >= today;
+  const hasReachedDay = ({ end, accumulated }: SemesterProgress) =>
+    end < today || dayIndex < accumulated.length;
 
-  if (isRunning && dayIndex >= selected.accumulated.length) return null;
+  if (!hasReachedDay(selected)) return null;
 
   const accesses = getAccumulated(selected, dayIndex);
-  const totals = semesters.map((semester) =>
-    getAccumulated(semester, dayIndex),
-  );
+  const rivals = semesters.filter(hasReachedDay);
+  const totals = rivals.map((semester) => getAccumulated(semester, dayIndex));
 
   return {
     accesses,
     position: totals.filter((total) => total > accesses).length + 1,
-    leader: semesters[totals.indexOf(Math.max(...totals))],
+    semesterCount: rivals.length,
+    leader: rivals[totals.indexOf(Math.max(...totals))],
   };
 };

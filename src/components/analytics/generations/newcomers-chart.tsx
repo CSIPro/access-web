@@ -10,6 +10,7 @@ import { Legend } from "../legend";
 import type { PlotSeries } from "../plot-config";
 import { ReadoutPlot } from "../readout-plot";
 import { TitledPanel } from "../section";
+import { useSemesterTick } from "../ticks";
 
 const RETURNING_COLOR = "hsl(var(--primary))";
 const NEWCOMERS_COLOR = "hsl(var(--tertiary))";
@@ -20,8 +21,6 @@ const SERIES: PlotSeries[] = [
   // Only its labels show, over each pair of bars.
   { key: "total", type: "line", color: "transparent", hasLabels: true },
 ];
-
-const formatTick = (semester: string | number) => formatSemester(`${semester}`);
 
 interface Props {
   people: PersonActivity[];
@@ -38,14 +37,15 @@ export const NewcomersChart: FC<Props> = ({ people, semesters }) => {
       })),
     [people, semesters],
   );
-  const highest = Math.max(...data.map(({ total }) => total));
+  const formatTick = useSemesterTick();
+  const highest = Math.max(...data.map(({ total }) => total), 1);
   const yDomain = useMemo(
     (): [number, number] => [0, highest * 1.15],
     [highest],
   );
 
   return (
-    <TitledPanel title={getTitle(data[data.length - 1])}>
+    <TitledPanel title={getTitle(data[data.length - 1], data.length === 1)}>
       <ReadoutPlot
         label="Personas nuevas y que ya venían, por semestre"
         hint="Toca un semestre para ver el detalle."
@@ -93,10 +93,19 @@ export const NewcomersChart: FC<Props> = ({ people, semesters }) => {
   );
 };
 
-const getTitle = ({ newcomers, returning }: SemesterPeople) => {
+const getTitle = (
+  { newcomers, returning }: SemesterPeople,
+  isFirstSemester: boolean,
+) => {
   const total = newcomers + returning;
 
-  if (total === 0) return "Nadie ha entrado este semestre";
+  if (total === 0) return "Nadie registrado ha entrado este semestre";
+  // Nobody knows who came before there were records.
+  if (isFirstSemester) {
+    return `${formatCount(total, "persona", "personas")} ${
+      total === 1 ? "ha" : "han"
+    } entrado este semestre`;
+  }
   if (total === 1) {
     return `La única persona de este semestre ${
       newcomers === 1 ? "es nueva" : "ya venía"

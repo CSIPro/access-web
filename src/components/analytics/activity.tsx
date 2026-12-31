@@ -110,9 +110,9 @@ const AccessTypes: FC<RoomAnalytics["accessTypes"]> = ({
         {unidentified > 0 &&
           ` ${
             unidentified === 1
-              ? "Falta 1 acceso"
-              : `Faltan ${formatNumber(unidentified)} accesos`
-          } por Bluetooth sin app identificada. Solo cuentan en el total del periodo.`}
+              ? "Aquí falta 1 acceso"
+              : `Aquí faltan ${formatNumber(unidentified)} accesos`
+          } por Bluetooth, porque no se sabe con qué app se abrió la puerta.`}
       </p>
     </Panel>
   );

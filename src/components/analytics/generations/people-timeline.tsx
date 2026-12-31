@@ -5,7 +5,6 @@ import {
   PointerEvent,
   useId,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
@@ -59,7 +58,6 @@ interface Props {
 
 export const PeopleTimeline: FC<Props> = ({ people, firstDay, today }) => {
   const gridId = useId();
-  const gridRef = useRef<HTMLDivElement>(null);
   const [order, setOrder] = useState<PeopleOrder>("firstDay");
   const [isExpanded, setIsExpanded] = useState(false);
   const [active, setActive] = useState<ActiveMonth | null>(null);
@@ -191,7 +189,6 @@ export const PeopleTimeline: FC<Props> = ({ people, firstDay, today }) => {
         }
       />
       <div
-        ref={gridRef}
         role="grid"
         tabIndex={0}
         aria-label="Meses con actividad de cada persona. Usa las flechas para moverte."

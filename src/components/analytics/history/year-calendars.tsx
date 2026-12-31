@@ -260,7 +260,8 @@ const YearCalendar: FC<YearCalendarProps> = ({
         aria-valuetext={`${formatLongDay(current)}. ${describe(current)}`}
         onKeyDown={handleKeyDown}
         onFocus={() => onActiveChange(current)}
-        onBlur={() => onActiveChange(null)}
+        // A tap on another year has already picked its day there.
+        onBlur={() => active && onActiveChange(null)}
         onPointerDown={handlePointer}
         onPointerMove={handlePointer}
         onPointerLeave={({ pointerType }) => {

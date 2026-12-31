@@ -51,11 +51,11 @@ const describe = (
     case "mostAccesses":
       return {
         title: "El día con más accesos",
-        detail: `${formatCount(
-          milestone.accesses,
-          "acceso",
-          "accesos",
-        )} de ${formatCount(milestone.people, "persona", "personas")}`,
+        detail: `${formatCount(milestone.accesses, "acceso", "accesos")}${
+          milestone.people > 0
+            ? ` de ${formatCount(milestone.people, "persona", "personas")}`
+            : ""
+        }`,
       };
     case "mostPeople":
       return {

@@ -14,10 +14,8 @@ import { ChoiceGroup } from "../choice-group";
 import { DataTable } from "../data-table";
 import { Legend } from "../legend";
 import { Plot } from "../plot";
+import { OTHER_COLOR, SELECTED_COLOR } from "../plot-config";
 import { PanelNote, TitledPanel } from "../section";
-
-const SELECTED_COLOR = "hsl(var(--heat-4))";
-const OTHER_COLOR = "#737373";
 
 const DEFAULT_MINUTE = 10 * 60;
 

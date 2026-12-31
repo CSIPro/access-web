@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, Fragment } from "react";
 
 import { useRoomContext } from "@/context/room-context";
 import { useRoomSchedule } from "@/hooks/use-room-analytics";
@@ -16,11 +16,12 @@ export const ScheduleTab: FC = () => {
     <QueryResult query={useRoomSchedule(selectedRoom)}>
       {(schedule) =>
         schedule.firstDay ? (
-          <>
+          // Another room starts over, with none of the choices made for this one.
+          <Fragment key={selectedRoom}>
             <OccupancyForecast schedule={schedule} />
             <FirstEntriesChart firstEntries={schedule.firstEntries} />
             <Openers schedule={schedule} />
-          </>
+          </Fragment>
         ) : (
           <EmptyRoom />
         )

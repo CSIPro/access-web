@@ -1,5 +1,9 @@
 import type { CSSProperties } from "react";
 
+/** One line against the others. */
+export const SELECTED_COLOR = "hsl(var(--heat-4))";
+export const OTHER_COLOR = "#737373";
+
 /** One position on the horizontal axis, with a value per series key. */
 export interface PlotRow {
   x: string | number;
@@ -20,6 +24,8 @@ export interface PlotSeries {
   dots?: "plain" | "numbered";
   /** Writes each value above its point. */
   hasLabels?: boolean;
+  /** Marks one row with a dot and its value. */
+  highlightedIndex?: number;
 }
 
 export interface PlotLayout {

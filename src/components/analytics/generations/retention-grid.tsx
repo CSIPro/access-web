@@ -31,7 +31,14 @@ export const RetentionGrid: FC<Props> = ({ people, semesters }) => {
   const gridRef = useRef<HTMLTableElement>(null);
   const [active, setActive] = useState<Cell | null>(null);
   const [selected, setSelected] = useState<Cell | null>(null);
-  const [tabStop, setTabStop] = useState<Cell>({ row: 0, column: 0 });
+  const [tabStop, setTabStop] = useState<Cell>(() => ({
+    // A generation without people has no cells.
+    row: Math.max(
+      generations.findIndex(({ size }) => size > 0),
+      0,
+    ),
+    column: 0,
+  }));
 
   const describe = ({ row, column }: Cell) => {
     const { semester, size, attendance } = generations[row];
@@ -52,6 +59,15 @@ export const RetentionGrid: FC<Props> = ({ people, semesters }) => {
     };
   };
 
+  /** The next row with people, or -1. */
+  const findRow = (from: number, step: 1 | -1) => {
+    let row = from + step;
+
+    while (generations[row]?.size === 0) row += step;
+
+    return generations[row] ? row : -1;
+  };
+
   const handleKeyDown = (event: KeyboardEvent) => {
     // Alt and an arrow is the browser's "back".
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -59,11 +75,13 @@ export const RetentionGrid: FC<Props> = ({ people, semesters }) => {
     const { row, column } = tabStop;
     // Each row starts one semester later, so going up or down in the same
     // semester changes the column.
+    const above = findRow(row, -1);
+    const below = findRow(row, 1);
     const target = {
       ArrowLeft: { row, column: column - 1 },
       ArrowRight: { row, column: column + 1 },
-      ArrowUp: { row: row - 1, column: column + 1 },
-      ArrowDown: { row: row + 1, column: column - 1 },
+      ArrowUp: { row: above, column: column + row - above },
+      ArrowDown: { row: below, column: column + row - below },
       Home: { row, column: 0 },
       End: { row, column: semesters.length - row - 1 },
     }[event.key];

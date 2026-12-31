@@ -23,6 +23,8 @@ interface Props extends PlotProps {
   hint: ReactNode;
   /** Explains one row of the data. */
   describe: (index: number) => ReadoutText;
+  /** The row a keyboard starts from. The last one if not given. */
+  initialIndex?: number;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export const ReadoutPlot: FC<Props> = ({
   label,
   hint,
   describe,
+  initialIndex,
   className,
   ...plot
 }) => {
@@ -44,7 +47,7 @@ export const ReadoutPlot: FC<Props> = ({
   const last = data.length - 1;
   // The data can get shorter while a row is active, as when another person is
   // chosen.
-  const current = Math.min(active ?? last, last);
+  const current = Math.min(active ?? initialIndex ?? last, last);
   const { title, detail } = describe(current);
 
   // Moving over the chart must not draw it again.

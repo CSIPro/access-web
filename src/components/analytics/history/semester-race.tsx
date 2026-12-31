@@ -12,11 +12,9 @@ import {
 import { ChoiceGroup } from "../choice-group";
 import { DataTable } from "../data-table";
 import { Legend } from "../legend";
+import { OTHER_COLOR, SELECTED_COLOR } from "../plot-config";
 import { ReadoutPlot } from "../readout-plot";
 import { PanelNote, TitledPanel } from "../section";
-
-const SELECTED_COLOR = "hsl(var(--heat-4))";
-const OTHER_COLOR = "#737373";
 
 /** Where each month of a semester begins, give or take a day. */
 const MONTH_STARTS = [0, 31, 61, 92, 122, 153];
@@ -76,10 +74,11 @@ export const SemesterRace: FC<Props> = ({ days, firstDay, today }) => {
           type: "line" as const,
           color: SELECTED_COLOR,
           width: 3,
+          highlightedIndex: selected.accumulated.length - 1,
         },
       ],
     };
-  }, [semesters, selected.start]);
+  }, [semesters, selected]);
 
   const describe = (index: number) => {
     const title = `Día ${index + 1} de ${selectedName.toLowerCase()}`;
@@ -87,19 +86,17 @@ export const SemesterRace: FC<Props> = ({ days, firstDay, today }) => {
 
     if (!comparison) return { title, detail: "Aún no llega" };
 
-    const { accesses, position, leader } = comparison;
+    const { accesses, position, leader, semesterCount } = comparison;
     const total = formatCount(accesses, "acceso", "accesos");
 
-    if (others.length === 0) return { title, detail: total };
+    if (semesterCount === 1) return { title, detail: total };
 
     return {
       title: `${title}: ${total}`,
       detail:
         position === 1
-          ? `Primer lugar de los ${semesters.length} semestres.`
-          : `Lugar ${position} de ${
-              semesters.length
-            }. El más alto llevaba ${formatNumber(
+          ? `Primer lugar de los ${semesterCount} semestres.`
+          : `Lugar ${position} de ${semesterCount}. El más alto llevaba ${formatNumber(
               getAccumulated(leader, index),
             )} (${formatSemester(leader.start).toLowerCase()}).`,
     };
@@ -122,6 +119,7 @@ export const SemesterRace: FC<Props> = ({ days, firstDay, today }) => {
         label={`Accesos acumulados en ${selectedName.toLowerCase()}, por día del semestre`}
         hint="Toca la gráfica para comparar en el mismo día del semestre."
         describe={describe}
+        initialIndex={selected.accumulated.length - 1}
         align="point"
         data={plot.data}
         series={plot.series}

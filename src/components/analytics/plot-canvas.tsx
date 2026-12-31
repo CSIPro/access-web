@@ -91,7 +91,9 @@ const PlotCanvas = ({
           <Bar dataKey={() => null} isAnimationActive={false} />
         )}
         {series.map((item) =>
-          item.type === "bar" ? renderBar(item, data.length) : renderLine(item),
+          item.type === "bar"
+            ? renderBar(item, data.length)
+            : renderLine(item, data.length, formatY),
         )}
         {marker && (
           <ReferenceLine x={marker.x} stroke="white" strokeDasharray="3 3" />
@@ -134,7 +136,11 @@ const renderBar = (
 // Without this, Recharts draws a dot of its own for a line with one point.
 const renderNoDot = ({ index }: { index: number }) => <g key={index} />;
 
-const renderLine = ({ key, color, width = 2, dots, hasLabels }: PlotSeries) => (
+const renderLine = (
+  { key, color, width = 2, dots, hasLabels, highlightedIndex }: PlotSeries,
+  count: number,
+  formatY?: PlotProps["formatY"],
+) => (
   <Line
     key={key}
     dataKey={key}
@@ -151,9 +157,11 @@ const renderLine = ({ key, color, width = 2, dots, hasLabels }: PlotSeries) => (
               stroke: "hsl(var(--panel))",
               strokeWidth: 1,
             }
-          : hasLabels
-            ? renderNoDot
-            : false
+          : highlightedIndex !== undefined
+            ? renderHighlight({ color, highlightedIndex, count, formatY })
+            : hasLabels
+              ? renderNoDot
+              : false
     }
     activeDot={false}
     isAnimationActive={false}
@@ -168,17 +176,62 @@ const renderLine = ({ key, color, width = 2, dots, hasLabels }: PlotSeries) => (
   </Line>
 );
 
-const renderNumberedDot = ({
-  cx,
-  cy,
-  index,
-  value,
-}: {
+interface DotProps {
   cx?: number;
   cy?: number | null;
   index: number;
   value?: number | null;
+}
+
+const renderHighlight = ({
+  color,
+  highlightedIndex,
+  count,
+  formatY = String,
+}: {
+  color: string;
+  highlightedIndex: number;
+  count: number;
+  formatY?: PlotProps["formatY"];
 }) =>
+  function Highlight({ cx, cy, index, value }: DotProps) {
+    if (index !== highlightedIndex || typeof cy !== "number") {
+      return <g key={index} />;
+    }
+
+    return (
+      <g key={index}>
+        <circle
+          cx={cx}
+          cy={cy}
+          r={5}
+          fill={color}
+          stroke="hsl(var(--panel))"
+          strokeWidth={2}
+        />
+        <text
+          x={cx}
+          y={cy - 12}
+          // Near an edge the number grows towards the inside.
+          textAnchor={
+            index > count * 0.9
+              ? "end"
+              : index < count * 0.1
+                ? "start"
+                : "middle"
+          }
+          stroke="hsl(var(--panel))"
+          strokeWidth={4}
+          paintOrder="stroke"
+          className="fill-white font-medium"
+        >
+          {formatY(value ?? 0)}
+        </text>
+      </g>
+    );
+  };
+
+const renderNumberedDot = ({ cx, cy, index, value }: DotProps) =>
   typeof cy === "number" && typeof value === "number" ? (
     <g key={index}>
       <circle

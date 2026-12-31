@@ -8,6 +8,7 @@ import { DataTable } from "../data-table";
 import type { PlotSeries } from "../plot-config";
 import { ReadoutPlot } from "../readout-plot";
 import { PanelNote, TitledPanel } from "../section";
+import { useSemesterTick } from "../ticks";
 
 const SERIES: PlotSeries[] = [
   {
@@ -21,8 +22,6 @@ const SERIES: PlotSeries[] = [
 /** Keeps a change of one place from looking like a fall to the bottom. */
 const MIN_POSITIONS = 5;
 
-const formatTick = (semester: string | number) => formatSemester(`${semester}`);
-
 export const PositionChart: FC<Pick<PersonProfile, "semesters">> = ({
   semesters,
 }) => {
@@ -34,6 +33,7 @@ export const PositionChart: FC<Pick<PersonProfile, "semesters">> = ({
       })),
     [semesters],
   );
+  const formatTick = useSemesterTick();
   const positions = semesters.flatMap(({ position }) => position ?? []);
   const best = Math.min(...positions);
   const worst = Math.max(...positions, MIN_POSITIONS);

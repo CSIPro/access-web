@@ -1,4 +1,4 @@
-import { FC, useId } from "react";
+import { FC, useEffect, useId } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -54,6 +54,25 @@ const PersonPicker: FC<RoomPeople> = ({ people }) => {
   const personParam = params.get(PERSON_PARAM);
   const personId = [personParam, user?.id].find(isKnown) ?? people[0].person.id;
 
+  // Replaces the address instead of adding to the history, as the period of
+  // the first tab does.
+  const setPerson = (id: string) =>
+    setParams(
+      (current) => {
+        current.set(PERSON_PARAM, id);
+
+        return current;
+      },
+      { replace: true },
+    );
+
+  // The address always names the person on screen, so a copied link shows the
+  // same one to its reader.
+  useEffect(() => {
+    if (personParam !== personId) setPerson(personId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personParam, personId]);
+
   const query = usePersonProfile(selectedRoom, personId);
 
   return (
@@ -62,20 +81,7 @@ const PersonPicker: FC<RoomPeople> = ({ people }) => {
         <span id={labelId} className="text-sm text-neutral-300">
           Persona
         </span>
-        <Select
-          value={personId}
-          onValueChange={(value) =>
-            // Replaces the address, as the period of the first tab does.
-            setParams(
-              (current) => {
-                current.set(PERSON_PARAM, value);
-
-                return current;
-              },
-              { replace: true },
-            )
-          }
-        >
+        <Select value={personId} onValueChange={setPerson}>
           <SelectTrigger
             aria-labelledby={labelId}
             className="h-11 border-primary bg-primary/20 text-base text-white ring-primary focus:ring-offset-0"

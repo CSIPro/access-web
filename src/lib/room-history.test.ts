@@ -68,12 +68,18 @@ describe("semesters against each other", () => {
     expect(compareSemesters(semesters, second, 0, today)).toEqual({
       accesses: 2,
       position: 2,
+      semesterCount: 3,
       leader: current,
     });
   });
 
   it("doesn't compare a day the current semester hasn't reached", () => {
     expect(compareSemesters(semesters, current, 3, today)).toBeNull();
-    expect(compareSemesters(semesters, second, 183, today)).not.toBeNull();
+    expect(compareSemesters(semesters, second, 183, today)).toEqual({
+      accesses: 3,
+      position: 2,
+      semesterCount: 2,
+      leader: first,
+    });
   });
 });

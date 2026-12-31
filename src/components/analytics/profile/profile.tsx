@@ -63,12 +63,15 @@ export const Profile: FC<{ profile: PersonProfile }> = ({ profile }) => {
     <>
       <p className="text-neutral-300">
         {firstDay === lastDay
-          ? `Solo ha entrado el ${formatShortDay(firstDay, {
+          ? `Su único día con accesos registrados es el ${formatShortDay(
+              firstDay,
+              {
+                withYear: true,
+              },
+            )}.`
+          : `Su primer acceso registrado fue el ${formatShortDay(firstDay, {
               withYear: true,
-            })}.`
-          : `Entró por primera vez el ${formatShortDay(firstDay, {
-              withYear: true,
-            })} y por última el ${formatShortDay(lastDay, {
+            })} y el último, el ${formatShortDay(lastDay, {
               withYear: true,
             })}.`}{" "}
         En total lleva{" "}
