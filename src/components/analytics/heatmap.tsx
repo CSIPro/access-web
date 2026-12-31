@@ -10,6 +10,7 @@ import {
 } from "@/lib/analytics-period";
 import { cn } from "@/lib/utils";
 
+import { Readout } from "./readout";
 import { Panel } from "./section";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
@@ -75,17 +76,15 @@ export const Heatmap: FC<Props> = ({ heatmap, onSelect }) => {
   return (
     <Panel>
       <h3 className="font-medium">Días y horas con más accesos</h3>
-      <p aria-hidden className="min-h-16 text-sm text-neutral-300">
-        {active ? (
-          <>
-            <span className="font-medium text-white">{describe(active)}</span>
-            <br />
-            {formatCount(getCount(active), "acceso", "accesos")}
-          </>
-        ) : (
-          "Toca una hora para ver quién entró."
-        )}
-      </p>
+      <Readout
+        hint="Toca una hora para ver quién entró."
+        text={
+          active && {
+            title: describe(active),
+            detail: formatCount(getCount(active), "acceso", "accesos"),
+          }
+        }
+      />
       {/* On a phone the hours scroll sideways, so each one is wide enough to tap. */}
       <div className="relative -mr-3 scroll-pl-12 overflow-x-auto pb-2 md:mr-0">
         <table

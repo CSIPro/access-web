@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nestLogsQueryOptions } from "@/hooks/use-logs";
 import { qrTokenQueryOptions } from "@/hooks/use-qr-token";
 import {
+  personProfileQueryOptions,
   roomAnalyticsQueryOptions,
+  roomGenerationsQueryOptions,
+  roomHistoryQueryOptions,
+  roomPeopleQueryOptions,
+  roomScheduleQueryOptions,
   roomVisitorsQueryOptions,
 } from "@/hooks/use-room-analytics";
 import {
@@ -131,13 +136,77 @@ const apiAnalytics = {
   mostActiveDay: null,
   busiestWeekday: null,
   heatmap: [],
-  accessTypes: { mobile: 1, webapp: 0 },
+  accessTypes: { keypad: 0, mobile: 1, webapp: 0, unidentified: 0 },
   records: {
     weekAccesses: null,
     dayAccesses: null,
     longestStreak: null,
     firstArrivals: null,
   },
+};
+
+const person = apiVisitors.visitors[0].person;
+
+const apiHistory = {
+  firstDay: "2026-12-21",
+  totals: { accesses: 1, people: 1, activeDays: 1 },
+  days: [{ day: "2026-12-21", accesses: 1, people: 1 }],
+  months: [
+    { month: "2026-12-01", keypad: 0, mobile: 1, webapp: 0, unidentified: 0 },
+  ],
+  milestones: [{ type: "firstWebapp", day: "2026-12-21", person }],
+  gaps: [],
+};
+
+const apiGenerations = {
+  firstDay: "2026-12-21",
+  people: [
+    {
+      person,
+      firstDay: "2026-12-21",
+      lastDay: "2026-12-21",
+      daysAttended: 1,
+      months: [{ month: "2026-12-01", days: 1, accesses: 1 }],
+    },
+  ],
+};
+
+const apiPeople = { people: [{ person, accesses: 1 }] };
+
+const apiProfile = {
+  person,
+  firstDay: "2026-12-21",
+  lastDay: "2026-12-21",
+  accesses: 1,
+  daysAttended: 1,
+  longestStreak: { start: "2026-12-21", end: "2026-12-21", length: 1 },
+  firstArrivals: 1,
+  medianArrival: 606,
+  bestWeek: { start: "2026-12-21", end: "2026-12-27", accesses: 1 },
+  favoriteWeekday: { weekday: 1, days: 1 },
+  semesters: [{ start: "2026-07-01", position: 1, accesses: 1, people: 1 }],
+  hours: [{ hour: 10, accesses: 1 }],
+  roomHours: [{ hour: 10, accesses: 1 }],
+  companions: [],
+};
+
+const apiScheduleSummary = {
+  weekdays: [1, 2, 3, 4, 5].map((weekday) => ({
+    weekday,
+    days: 1,
+    medianFirstEntry: 606,
+    slots: [{ minute: 420, days: 0, averagePeople: 0 }],
+  })),
+  openedDays: 1,
+  openers: [{ person, days: 1 }],
+};
+
+const apiSchedule = {
+  firstDay: "2026-12-21",
+  semester: apiScheduleSummary,
+  year: apiScheduleSummary,
+  all: apiScheduleSummary,
+  firstEntries: [],
 };
 
 const respondWithJson = (body: unknown) =>
@@ -152,6 +221,13 @@ const stubApi = () => {
     vi.fn(async (url: string) => {
       if (url.includes("/users/find-one")) return respondWithJson(apiUser);
       if (url.includes("/visitors?")) return respondWithJson(apiVisitors);
+      if (url.includes("/history?")) return respondWithJson(apiHistory);
+      if (url.includes("/generations?")) {
+        return respondWithJson(apiGenerations);
+      }
+      if (url.includes("/people?")) return respondWithJson(apiPeople);
+      if (url.includes("/people/")) return respondWithJson(apiProfile);
+      if (url.includes("/schedule?")) return respondWithJson(apiSchedule);
       if (url.includes("/analytics/room/")) {
         return respondWithJson(apiAnalytics);
       }
@@ -301,9 +377,21 @@ describe("session cache", () => {
         end: "2026-12-21",
       }),
     );
+    const tabs = [
+      await app.queryClient.fetchQuery(roomHistoryQueryOptions("room-1")),
+      await app.queryClient.fetchQuery(roomGenerationsQueryOptions("room-1")),
+      await app.queryClient.fetchQuery(roomPeopleQueryOptions("room-1")),
+      await app.queryClient.fetchQuery(
+        personProfileQueryOptions("room-1", "user-3"),
+      ),
+      await app.queryClient.fetchQuery(roomScheduleQueryOptions("room-1")),
+    ];
     await app.queryClient.fetchQuery(nestUserQueryOptions());
     await waitForDiskToHold("Lovelace");
 
+    for (const tab of tabs) {
+      expect(JSON.stringify(tab)).toContain("Johnson");
+    }
     expect(analytics.ranking[0].person.lastName).toBe("Johnson");
     expect(visitors.visitors[0].person.lastName).toBe("Johnson");
     expect(await readDisk()).not.toContain("Johnson");

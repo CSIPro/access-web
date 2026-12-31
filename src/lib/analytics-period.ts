@@ -59,6 +59,10 @@ export const isPeriodType = (
 export const addDays = (day: Day, amount: number): Day =>
   fromUtc(new Date(toUtc(day).getTime() + amount * DAY_MS));
 
+/** Whole days from one day to a later one. */
+export const daysBetween = (from: Day, to: Day) =>
+  Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS);
+
 /** 1 is Monday, 7 is Sunday. */
 export const getWeekday = (day: Day) => toUtc(day).getUTCDay() || 7;
 
@@ -106,6 +110,26 @@ export const getPeriodRange = (
       return { start: buildDay(year, 0, 1), end: buildDay(year, 11, 31) };
   }
 };
+
+/** The first day of every semester or month that touches a range, in order. */
+export const listPeriods = (
+  type: "semester" | "month",
+  { start, end }: DayRange,
+): Day[] => {
+  const periods: Day[] = [];
+  let period = getPeriodRange(type, start);
+
+  while (period.start <= end) {
+    periods.push(period.start);
+    period = getPeriodRange(type, addDays(period.end, 1));
+  }
+
+  return periods;
+};
+
+/** The same as `getPeriodRange`, but cheap enough to call for every month. */
+export const getSemesterStart = (day: Day): Day =>
+  `${day.slice(0, 4)}-${Number(day.slice(5, 7)) < 7 ? "01" : "07"}-01`;
 
 export const isInRange = (day: Day, { start, end }: DayRange) =>
   start <= day && day <= end;
@@ -187,6 +211,23 @@ export const formatShortDay = (day: Day, { withYear = false } = {}) => {
 /** "dic" */
 export const formatMonth = (day: Day) =>
   formatDay(day, { month: "short" }).replace(".", "");
+
+/** "Jul-dic 26" */
+export const formatSemester = (day: Day) =>
+  `${getSemesterStart(day).endsWith("01-01") ? "Ene-jun" : "Jul-dic"} ${day.slice(2, 4)}`;
+
+/** "Marzo 2026" */
+export const formatMonthYear = (day: Day) => formatPeriod("month", day);
+
+/**
+ * "10:05" from the minutes since the midnight that starts a room day. An entry
+ * after the next midnight has more than 1440.
+ */
+export const formatMinutes = (minutes: number) => {
+  const rounded = Math.round(minutes) % (24 * 60);
+
+  return `${Math.floor(rounded / 60)}:${`${rounded % 60}`.padStart(2, "0")}`;
+};
 
 /** "1 al 5 jul", "29 jun al 5 jul" */
 export const formatRange = (

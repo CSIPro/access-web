@@ -1,6 +1,5 @@
-import { FC, KeyboardEvent, lazy, Suspense, useRef, useState } from "react";
+import { FC, KeyboardEvent, useMemo, useRef, useState } from "react";
 
-import { LoadingSpinner } from "@/components/ui/spinner";
 import type { RoomAnalytics, TrendBucket } from "@/hooks/use-room-analytics";
 import { formatCount, formatNumber, getChange } from "@/lib/analytics";
 import {
@@ -18,28 +17,15 @@ import {
 } from "@/lib/analytics-period";
 import { cn } from "@/lib/utils";
 
+import { DataTable } from "./data-table";
+import { Legend } from "./legend";
+import { Plot } from "./plot";
+import { getPlotInsets } from "./plot-config";
+import { Readout } from "./readout";
 import { Panel } from "./section";
+import { formatMonthTick } from "./ticks";
 
-// A failed download, such as offline or after a new deploy, must not take the
-// page down. The table below the chart still has every number.
-const TrendChart = lazy(() =>
-  import("./trend-chart").catch(() => ({ default: ChartUnavailable })),
-);
-
-const ChartUnavailable = () => (
-  <p
-    role="alert"
-    className="relative z-10 flex h-full items-center justify-center bg-muted px-4 text-center text-neutral-300"
-  >
-    No fue posible descargar la gráfica. Recarga la página o consulta la tabla.
-  </p>
-);
-
-const ChartLoading = () => (
-  <div className="flex h-full items-center justify-center">
-    <LoadingSpinner onBackground />
-  </div>
-);
+const PREVIOUS_COLOR = "#a3a3a3";
 
 const PREVIOUS_LABEL: Record<PeriodType, string> = {
   week: "Semana anterior",
@@ -86,7 +72,7 @@ export const describeBucket = (
   return parts.join(" · ");
 };
 
-const getTickFormatter = (type: PeriodType) => (start: Day) => {
+const formatTick = (type: PeriodType, start: Day) => {
   switch (type) {
     case "week":
       return formatWeekday(getWeekday(start)).slice(0, 3);
@@ -97,7 +83,7 @@ const getTickFormatter = (type: PeriodType) => (start: Day) => {
     case "year":
       return formatMonth(start);
     case "all":
-      return `${formatMonth(start)} ${start.slice(2, 4)}`;
+      return formatMonthTick(start);
   }
 };
 
@@ -118,30 +104,47 @@ export const Trend: FC<Props> = ({ analytics, today, onSelect }) => {
   const [active, setActive] = useState<number | null>(null);
   const activeBucket = active === null ? undefined : trend.at(active);
 
+  // Moving over the chart must not draw it again.
+  const plot = useMemo(
+    () => (
+      <Plot
+        data={trend.map(({ start, accesses, previousAccesses }) => ({
+          x: start,
+          accesses,
+          previousAccesses,
+        }))}
+        series={[
+          {
+            key: "accesses",
+            type: "bar",
+            color: "hsl(var(--primary))",
+            inProgressIndex,
+          },
+          { key: "previousAccesses", type: "line", color: PREVIOUS_COLOR },
+        ]}
+        formatX={(start) => formatTick(type, `${start}`)}
+        formatY={formatNumber}
+      />
+    ),
+    [trend, type, inProgressIndex],
+  );
+
   return (
     <Panel>
       <h3 className="font-medium">Accesos a lo largo del periodo</h3>
-      <p aria-hidden className="min-h-16 text-sm text-neutral-300">
-        {activeBucket ? (
-          <>
-            <span className="font-medium text-white">
-              {formatBucket(activeBucket)}
-            </span>
-            <br />
-            {describeBucket(activeBucket, type, today)}
-          </>
-        ) : (
-          "Toca una barra para ver quién entró."
-        )}
-      </p>
+      <Readout
+        hint="Toca una barra para ver quién entró."
+        text={
+          activeBucket
+            ? {
+                title: formatBucket(activeBucket),
+                detail: describeBucket(activeBucket, type, today),
+              }
+            : null
+        }
+      />
       <div className="relative h-56 md:h-64">
-        <Suspense fallback={<ChartLoading />}>
-          <TrendChart
-            trend={trend}
-            inProgressIndex={inProgressIndex}
-            formatTick={getTickFormatter(type)}
-          />
-        </Suspense>
+        {plot}
         <BucketButtons
           trend={trend}
           active={active}
@@ -153,16 +156,19 @@ export const Trend: FC<Props> = ({ analytics, today, onSelect }) => {
         />
       </div>
       {hasPrevious && range && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-300">
-          <li className="flex items-center gap-2">
-            <span aria-hidden className="h-3 w-3 rounded-sm bg-primary" />
-            {formatPeriod(type, range.start)}
-          </li>
-          <li className="flex items-center gap-2">
-            <span aria-hidden className="h-0.5 w-4 bg-neutral-400" />
-            {PREVIOUS_LABEL[type]}
-          </li>
-        </ul>
+        <Legend
+          items={[
+            {
+              label: formatPeriod(type, range.start),
+              color: "hsl(var(--primary))",
+            },
+            {
+              label: PREVIOUS_LABEL[type],
+              color: PREVIOUS_COLOR,
+              shape: "line",
+            },
+          ]}
+        />
       )}
       <TrendTable
         trend={trend}
@@ -186,8 +192,7 @@ interface BucketButtonsProps {
 /**
  * One full-height button per bucket, laid over the plot. Recharts draws SVG
  * that a keyboard or a screen reader can't open. Only one button is a tab stop
- * and the arrow keys move between them. The insets match the axis sizes in
- * trend-chart.tsx.
+ * and the arrow keys move between them.
  */
 const BucketButtons: FC<BucketButtonsProps> = ({
   trend,
@@ -225,7 +230,8 @@ const BucketButtons: FC<BucketButtonsProps> = ({
       aria-label="Accesos por fecha. Usa las flechas para cambiar de fecha."
       onKeyDown={handleKeyDown}
       onPointerLeave={() => onActiveChange(null)}
-      className="absolute bottom-6 left-9 right-0 top-2 flex"
+      style={getPlotInsets({})}
+      className="flex"
     >
       {trend.map((bucket, index) => (
         <button
@@ -267,62 +273,41 @@ const TrendTable: FC<TrendTableProps> = ({
   hasPrevious,
   onSelect,
 }) => (
-  <details className="text-sm">
-    <summary className="w-fit cursor-pointer rounded-sm py-1 text-neutral-300 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-      Ver como tabla
-    </summary>
-    <div className="mt-2 max-h-80 overflow-y-auto">
-      <table className="w-full tabular-nums">
-        <thead className="sticky top-0 bg-panel text-neutral-300">
-          <tr>
-            <th scope="col" className="py-2 text-left font-medium">
-              Fecha
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Accesos
-            </th>
-            {hasPrevious && (
-              <th scope="col" className="py-2 text-right font-medium">
-                {PREVIOUS_LABEL[type]}
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {trend.map((bucket, index) => (
-            <tr key={bucket.start} className="border-t border-neutral-800">
-              <th scope="row" className="text-left font-normal">
-                {bucket.accesses === null ? (
-                  <span className="flex min-h-10 items-center text-neutral-400">
-                    {formatRange(bucket, { withYear: type === "all" })}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onSelect(index)}
-                    className="flex min-h-10 items-center rounded-sm text-left underline decoration-primary decoration-2 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                  >
-                    {formatRange(bucket, { withYear: type === "all" })}
-                    {isInProgress(bucket, today) && " (en curso)"}
-                  </button>
-                )}
-              </th>
-              <td className="text-right">
-                {bucket.accesses === null
-                  ? "Aún no llega"
-                  : formatNumber(bucket.accesses)}
-              </td>
-              {hasPrevious && (
-                <td className="text-right text-neutral-300">
-                  {bucket.previousAccesses === null
-                    ? "Sin fecha"
-                    : formatNumber(bucket.previousAccesses)}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  </details>
+  <DataTable
+    columns={[
+      "Fecha",
+      "Accesos",
+      ...(hasPrevious ? [PREVIOUS_LABEL[type]] : []),
+    ]}
+    rows={trend.map((bucket, index) => ({
+      key: bucket.start,
+      cells: [
+        bucket.accesses === null ? (
+          <span key="date" className="text-neutral-400">
+            {formatRange(bucket, { withYear: type === "all" })}
+          </span>
+        ) : (
+          <button
+            key="date"
+            type="button"
+            onClick={() => onSelect(index)}
+            className="flex min-h-10 items-center rounded-sm text-left underline decoration-primary decoration-2 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            {formatRange(bucket, { withYear: type === "all" })}
+            {isInProgress(bucket, today) && " (en curso)"}
+          </button>
+        ),
+        bucket.accesses === null
+          ? "Aún no llega"
+          : formatNumber(bucket.accesses),
+        ...(hasPrevious
+          ? [
+              bucket.previousAccesses === null
+                ? "Sin fecha"
+                : formatNumber(bucket.previousAccesses),
+            ]
+          : []),
+      ],
+    }))}
+  />
 );

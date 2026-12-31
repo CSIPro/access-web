@@ -65,16 +65,22 @@ export const Activity: FC<Props> = ({
   );
 };
 
-const AccessTypes: FC<RoomAnalytics["accessTypes"]> = ({ mobile, webapp }) => {
+const AccessTypes: FC<RoomAnalytics["accessTypes"]> = ({
+  keypad,
+  mobile,
+  webapp,
+  unidentified,
+}) => {
   const types = [
     { label: "App móvil", value: mobile, className: "bg-tertiary" },
     { label: "Webapp", value: webapp, className: "bg-secondary" },
+    { label: "Teclado", value: keypad, className: "bg-accent" },
   ];
 
   return (
     <Panel>
-      <h3 className="font-medium">App móvil y webapp</h3>
-      {mobile + webapp > 0 && (
+      <h3 className="font-medium">App móvil, webapp y teclado</h3>
+      {mobile + webapp + keypad > 0 && (
         <div aria-hidden className="flex h-2 gap-0.5">
           {types
             .filter(({ value }) => value > 0)
@@ -100,8 +106,13 @@ const AccessTypes: FC<RoomAnalytics["accessTypes"]> = ({ mobile, webapp }) => {
         ))}
       </dl>
       <p className="text-sm text-neutral-400">
-        Los accesos con el teclado anterior cuentan en el total del periodo,
-        pero no en esta comparación.
+        El teclado ya no se usa.
+        {unidentified > 0 &&
+          ` ${
+            unidentified === 1
+              ? "Aquí falta 1 acceso"
+              : `Aquí faltan ${formatNumber(unidentified)} accesos`
+          } por Bluetooth, porque no se sabe con qué app se abrió la puerta.`}
       </p>
     </Panel>
   );

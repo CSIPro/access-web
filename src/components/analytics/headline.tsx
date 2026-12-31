@@ -4,32 +4,33 @@ import { FC } from "react";
 import type { RoomAnalytics, Totals } from "@/hooks/use-room-analytics";
 import { formatNumber, getChange } from "@/lib/analytics";
 import type { PeriodType } from "@/lib/analytics-period";
-import { cn } from "@/lib/utils";
+
+import { StatTile } from "./stat-tiles";
 
 const TOTALS: {
   key: keyof Totals;
   label: string;
-  className: string;
+  tone: "primary" | "secondary" | "tertiary";
 }[] = [
   {
     key: "accesses",
     label: "Accesos",
-    className: "border-primary bg-primary/20",
+    tone: "primary",
   },
   {
     key: "people",
     label: "Personas",
-    className: "border-tertiary bg-tertiary/20",
+    tone: "tertiary",
   },
   {
     key: "activeDays",
     label: "Días con actividad",
-    className: "border-tertiary bg-tertiary/20",
+    tone: "tertiary",
   },
   {
     key: "failed",
     label: "Intentos fallidos",
-    className: "border-secondary bg-secondary/20",
+    tone: "secondary",
   },
 ];
 
@@ -71,22 +72,20 @@ export const Headline: FC<{ analytics: RoomAnalytics }> = ({ analytics }) => {
   return (
     <section aria-label="Resumen" className="flex flex-col gap-2">
       <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        {TOTALS.map(({ key, label, className }) => (
-          <div
+        {TOTALS.map(({ key, label, tone }) => (
+          <StatTile
             key={key}
-            className={cn("flex flex-col rounded-md border-2 p-3", className)}
+            label={label}
+            value={formatNumber(totals[key])}
+            tone={tone}
           >
-            <dt className="text-sm text-neutral-200">{label}</dt>
-            <dd className="text-4xl font-semibold">
-              {formatNumber(totals[key])}
-            </dd>
             {previousTotals && hasPrevious && (
               <ChangeLabel
                 current={totals[key]}
                 previous={previousTotals[key]}
               />
             )}
-          </div>
+          </StatTile>
         ))}
       </dl>
       {comparison && (
