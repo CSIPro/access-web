@@ -10,7 +10,7 @@ import { canViewAnalytics } from "@/lib/analytics";
 import { StatusMessage } from "./status-message";
 
 /**
- * Renders the analytics only for moderators and up. The permission depends on
+ * Renders the analytics only for members and up. The permission depends on
  * the selected room, so people without it get a message and the room selector
  * instead of a redirect.
  */
@@ -49,8 +49,8 @@ export const AnalyticsAccess: FC<{ children: ReactNode }> = ({ children }) => {
   return (
     <StatusMessage>
       <p>
-        Las estadísticas son para moderadores y administradores del salón. No
-        tienes ese rol en el salón seleccionado.
+        Las estadísticas son para miembros del salón en adelante. No tienes ese
+        rol en el salón seleccionado.
       </p>
       <Button asChild>
         <Link to="/app">Volver al inicio</Link>
